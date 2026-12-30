@@ -12,7 +12,7 @@ def seed_database(db: Session):
         users = [
             User(
                 email="engineer@medlabel.io",
-                full_name="Arjun Mehta",
+                full_name="Labeling Engineer",
                 role="engineer",
                 title="Senior Labeling Systems Engineer",
                 password_hash=hash_secret("medlabel123"),
@@ -20,15 +20,15 @@ def seed_database(db: Session):
             ),
             User(
                 email="qa@medlabel.io",
-                full_name="Dr. Elena Vance",
+                full_name="QA / Regulatory Lead",
                 role="qa_lead",
-                title="QA / Regulatory Affairs Lead",
+                title="Quality Assurance & Regulatory Affairs",
                 password_hash=hash_secret("medlabel123"),
                 pin_hash=hash_secret("2026"),
             ),
             User(
                 email="admin@medlabel.io",
-                full_name="Priya Nair",
+                full_name="Manufacturing Admin",
                 role="admin",
                 title="Manufacturing Release Director",
                 password_hash=hash_secret("medlabel123"),

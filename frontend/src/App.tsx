@@ -76,9 +76,9 @@ export function App() {
                 className="text-xs border border-[#E5E7EB] rounded px-2.5 py-1.5 bg-[#F9FAFB] text-[#374151]"
                 title="Switch RBAC Demo Role"
               >
-                <option value="engineer@medlabel.io">Arjun Mehta (Engineer)</option>
-                <option value="qa@medlabel.io">Dr. Elena Vance (QA Lead)</option>
-                <option value="admin@medlabel.io">Priya Nair (Admin)</option>
+                <option value="engineer@medlabel.io">Labeling Engineer</option>
+                <option value="qa@medlabel.io">QA / Regulatory Lead</option>
+                <option value="admin@medlabel.io">Manufacturing Admin</option>
               </select>
             )}
             <button

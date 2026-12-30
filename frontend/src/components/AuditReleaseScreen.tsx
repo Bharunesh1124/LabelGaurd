@@ -150,7 +150,7 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onNavigate
                     onClick={onSwitchToQa}
                     className="px-3 py-1.5 rounded bg-[#2E477D] text-white font-medium"
                   >
-                    Switch Session to Dr. Elena Vance (QA Lead)
+                    Switch Session to QA / Regulatory Lead
                   </button>
                 </div>
               )}

@@ -33,6 +33,16 @@ export const api = {
     }),
   me: () => request<import('./types').UserInfo>('/api/auth/me'),
   products: () => request<import('./types').Product[]>('/api/products'),
+  createProduct: (product: import('./types').Product) =>
+    request<{ status: string; sku: string }>('/api/products', {
+      method: 'POST',
+      body: JSON.stringify(product),
+    }),
+  updateProduct: (sku: string, product: import('./types').Product) =>
+    request<{ status: string; sku: string }>(`/api/products/${encodeURIComponent(sku)}`, {
+      method: 'PUT',
+      body: JSON.stringify(product),
+    }),
   regulatoryFeeds: () => request<import('./types').RegulatoryClause[]>('/api/regulatory/feeds'),
   intakeEco: (prompt_text: string, trigger_type = 'ECO_PROMPT') =>
     request<{ eco_code: string; status: string; intent: Record<string, unknown>; impact: import('./types').ImpactSummary }>(

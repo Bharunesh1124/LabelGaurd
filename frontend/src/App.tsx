@@ -3,6 +3,7 @@ import { ArrowUpRight, Shield } from 'lucide-react';
 import { api, setToken } from './api';
 import { CompileResponse, DraftResponse, ImpactSummary, RegulatoryClause, ScreenId, UserInfo } from './types';
 import { OverviewScreen } from './components/OverviewScreen';
+import { WarehouseScreen } from './components/WarehouseScreen';
 import { IntakeGraphScreen } from './components/IntakeGraphScreen';
 import { StudioScreen } from './components/StudioScreen';
 import { InspectorScreen } from './components/InspectorScreen';
@@ -30,6 +31,7 @@ export function App() {
 
   const navItems: { id: ScreenId; label: string }[] = [
     { id: 'overview', label: 'Overview' },
+    { id: 'warehouse', label: 'Warehouse' },
     { id: 'intake', label: 'Change Intake' },
     { id: 'studio', label: 'Label Studio' },
     { id: 'inspector', label: 'CV Inspector' },
@@ -97,6 +99,7 @@ export function App() {
       {/* Main Content */}
       <main className="flex-1">
         {screen === 'overview' && <OverviewScreen onNavigate={setScreen} />}
+        {screen === 'warehouse' && <WarehouseScreen onNavigate={setScreen} />}
         {screen === 'intake' && (
           <IntakeGraphScreen
             feeds={feeds}

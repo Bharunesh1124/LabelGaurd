@@ -69,6 +69,23 @@ class ESignRequest(BaseModel):
     signing_meaning: str = "Approved for Regulatory Compliance & Manufacturing Release"
 
 
+class ProductUpsertRequest(BaseModel):
+    sku: str
+    name: str
+    device_class: str = "Class IIb"
+    gtin: str
+    lot_number: str
+    expiry_date: str
+    storage_temp: str
+    dimensions: str
+    sterilization: str
+    ce_notified_body: str = "CE 0123"
+    manufacturer: str = "ApexMed Devices Pvt Ltd"
+    markets: list[str] = ["EU", "US"]
+    languages: list[str] = ["EN", "DE", "FR"]
+    baseline_warning: str = "Single use only. Follow storage instructions. Do not use if package is damaged."
+
+
 # --- Health & Auth ---
 @app.get("/api/health")
 def health():
@@ -132,6 +149,78 @@ def list_products(db: Session = Depends(get_db)):
         }
         for p in rows
     ]
+
+
+@app.post("/api/products")
+def create_product(
+    req: ProductUpsertRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("engineer", "qa_lead", "admin")),
+):
+    if db.query(Product).filter(Product.sku == req.sku).first():
+        raise HTTPException(status_code=400, detail=f"SKU {req.sku} already exists")
+    p = Product(
+        sku=req.sku,
+        name=req.name,
+        device_class=req.device_class,
+        gtin=req.gtin,
+        lot_number=req.lot_number,
+        expiry_date=req.expiry_date,
+        storage_temp=req.storage_temp,
+        dimensions=req.dimensions,
+        sterilization=req.sterilization,
+        ce_notified_body=req.ce_notified_body,
+        manufacturer=req.manufacturer,
+        markets_json=json.dumps(req.markets),
+        languages_json=json.dumps(req.languages),
+        baseline_warning=req.baseline_warning,
+    )
+    db.add(p)
+    db.commit()
+    append_audit_log(
+        db,
+        actor=user.full_name,
+        role=user.role,
+        action="WAREHOUSE_PRODUCT_CREATED",
+        entity_type="Product",
+        entity_id=p.sku,
+        details={"name": p.name, "gtin": p.gtin, "lot": p.lot_number, "storage_temp": p.storage_temp},
+    )
+    return {"status": "created", "sku": p.sku}
+
+
+@app.put("/api/products/{sku}")
+def update_product(
+    sku: str,
+    req: ProductUpsertRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("engineer", "qa_lead", "admin")),
+):
+    p = db.query(Product).filter(Product.sku == sku).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Product not found")
+    p.name = req.name
+    p.device_class = req.device_class
+    p.gtin = req.gtin
+    p.lot_number = req.lot_number
+    p.expiry_date = req.expiry_date
+    p.storage_temp = req.storage_temp
+    p.dimensions = req.dimensions
+    p.sterilization = req.sterilization
+    p.ce_notified_body = req.ce_notified_body
+    p.markets_json = json.dumps(req.markets)
+    p.languages_json = json.dumps(req.languages)
+    db.commit()
+    append_audit_log(
+        db,
+        actor=user.full_name,
+        role=user.role,
+        action="WAREHOUSE_PRODUCT_UPDATED",
+        entity_type="Product",
+        entity_id=p.sku,
+        details={"name": p.name, "lot": p.lot_number, "expiry": p.expiry_date, "storage_temp": p.storage_temp},
+    )
+    return {"status": "updated", "sku": p.sku}
 
 
 @app.get("/api/regulatory/feeds")

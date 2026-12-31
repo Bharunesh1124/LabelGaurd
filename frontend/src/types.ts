@@ -1,4 +1,4 @@
-export type ScreenId = 'overview' | 'intake' | 'studio' | 'inspector' | 'audit';
+export type ScreenId = 'overview' | 'warehouse' | 'intake' | 'studio' | 'inspector' | 'audit';
 
 export interface UserInfo {
   email: string;

@@ -29,6 +29,22 @@ export const InspectorScreen: React.FC<Props> = ({ draft, compiled, onCompiled, 
     }
   };
 
+  const handleQuickInspect = async (promptText: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const ecoRes = await api.intakeEco(promptText, 'ECO_PROMPT');
+      const draftRes = await api.generateDraft(ecoRes.eco_code);
+      await api.approveDraftText(draftRes.draft_id, draftRes.draft_text);
+      const compRes = await api.compileAndValidate(draftRes.draft_id);
+      onCompiled(compRes);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Quick compile & CV failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const activeImageUrl = compiled
     ? viewMode === 'compiled'
       ? `${compiled.png_url}?t=${compiled.artifact_sha256.slice(0, 8)}`
@@ -73,15 +89,34 @@ export const InspectorScreen: React.FC<Props> = ({ draft, compiled, onCompiled, 
         </div>
       </div>
 
-      {!draft && (
-        <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-8 text-center">
-          <p className="text-sm text-[#374151]">Generate and approve a draft in AI Studio first.</p>
-          <button
-            onClick={() => onNavigate('studio')}
-            className="mt-3 px-4 py-2 rounded bg-[#2E477D] text-white text-sm font-medium"
-          >
-            Go to AI Studio
-          </button>
+      {!compiled && (
+        <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#111827]">Run 4-Stage Computer Vision Inspection</h2>
+            <p className="text-xs text-[#4B5563] mt-1">
+              Compiles the SVG/PNG/Print PDF + GS1 DataMatrix UDI, then runs SSIM redline diff, ISO symbol detection, PLM text check, and ISO 15415 barcode grading.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              disabled={loading}
+              onClick={() =>
+                handleQuickInspect('Update storage temperature for CardioStent Pro from 25°C to 20°C across EU and US markets')
+              }
+              className="px-4 py-2 rounded bg-[#2E477D] text-white text-xs font-medium hover:bg-[#143065] disabled:opacity-60"
+            >
+              {loading ? 'Compiling & Running 4-Stage CV...' : 'Compile & Inspect CardioStent Pro'}
+            </button>
+            <button
+              disabled={loading}
+              onClick={() =>
+                handleQuickInspect('Update storage temperature for InsuFlow Precision Pen from 8°C to 6°C across EU and US')
+              }
+              className="px-4 py-2 rounded border border-[#2E477D] text-[#2E477D] text-xs font-medium hover:bg-[#F1F3FF] disabled:opacity-60"
+            >
+              Inspect InsuFlow Pen
+            </button>
+          </div>
         </div>
       )}
 

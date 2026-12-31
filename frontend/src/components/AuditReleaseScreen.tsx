@@ -6,11 +6,12 @@ import { api } from '../api';
 interface Props {
   user: UserInfo | null;
   compiled: CompileResponse | null;
+  onCompiled?: (res: CompileResponse) => void;
   onNavigate: (screen: ScreenId) => void;
   onSwitchToQa: () => Promise<void>;
 }
 
-export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onNavigate, onSwitchToQa }) => {
+export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled, onSwitchToQa }) => {
   const [pin, setPin] = useState('2026');
   const [meaning, setMeaning] = useState('Approved for Regulatory Compliance & Manufacturing Release');
   const [signing, setSigning] = useState(false);
@@ -124,13 +125,31 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onNavigate
           <span className="micro-tag text-[#2E477D] block">21 CFR PART 11 ELECTRONIC SIGNATURE</span>
 
           {!compiled ? (
-            <div className="p-4 rounded bg-[#F9FAFB] border border-[#E5E7EB] text-xs text-[#4B5563]">
-              Compile & validate a label in the CV Inspector before applying Manufacturing Release E-Signature.
+            <div className="p-4 rounded bg-[#F9FAFB] border border-[#E5E7EB] text-xs text-[#4B5563] space-y-3">
+              <p>No compiled label selected yet. Prepare a validated label right here to test 21 CFR Part 11 E-Signature &amp; Dossier Export:</p>
               <button
-                onClick={() => onNavigate('inspector')}
-                className="mt-3 block px-3 py-1.5 rounded bg-[#2E477D] text-white font-medium"
+                disabled={signing}
+                onClick={async () => {
+                  setSigning(true);
+                  setError(null);
+                  try {
+                    const eco = await api.intakeEco(
+                      'Update storage temperature for CardioStent Pro from 25°C to 20°C across EU and US markets',
+                      'ECO_PROMPT'
+                    );
+                    const d = await api.generateDraft(eco.eco_code);
+                    await api.approveDraftText(d.draft_id, d.draft_text);
+                    const comp = await api.compileAndValidate(d.draft_id);
+                    onCompiled?.(comp);
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Failed to prepare label');
+                  } finally {
+                    setSigning(false);
+                  }
+                }}
+                className="px-3.5 py-2 rounded bg-[#2E477D] text-white font-medium hover:bg-[#143065] disabled:opacity-60"
               >
-                Go to CV Inspector
+                {signing ? 'Preparing & Running CV...' : 'Prepare CardioStent Pro for E-Sign'}
               </button>
             </div>
           ) : (

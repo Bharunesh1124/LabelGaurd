@@ -118,6 +118,7 @@ export function App() {
           <StudioScreen
             ecoCode={ecoCode}
             draft={draft}
+            onEcoSelected={setEcoCode}
             onDraftReady={(d) => {
               setDraft(d);
               setCompiled(null);
@@ -137,6 +138,7 @@ export function App() {
           <AuditReleaseScreen
             user={user}
             compiled={compiled}
+            onCompiled={setCompiled}
             onNavigate={setScreen}
             onSwitchToQa={() => loginAs('qa@medlabel.io')}
           />

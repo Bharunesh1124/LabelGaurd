@@ -7,10 +7,11 @@ interface Props {
   ecoCode: string | null;
   draft: DraftResponse | null;
   onDraftReady: (draft: DraftResponse) => void;
+  onEcoSelected?: (ecoCode: string) => void;
   onNavigate: (screen: ScreenId) => void;
 }
 
-export const StudioScreen: React.FC<Props> = ({ ecoCode, draft, onDraftReady, onNavigate }) => {
+export const StudioScreen: React.FC<Props> = ({ ecoCode, draft, onDraftReady, onEcoSelected, onNavigate }) => {
   const [editedText, setEditedText] = useState(draft?.draft_text || '');
   const [loading, setLoading] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -21,6 +22,22 @@ export const StudioScreen: React.FC<Props> = ({ ecoCode, draft, onDraftReady, on
       setEditedText(draft.draft_text);
     }
   }, [draft]);
+
+  const handleQuickStart = async (promptText: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const ecoRes = await api.intakeEco(promptText, 'ECO_PROMPT');
+      onEcoSelected?.(ecoRes.eco_code);
+      const draftRes = await api.generateDraft(ecoRes.eco_code);
+      onDraftReady(draftRes);
+      setEditedText(draftRes.draft_text);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to generate AI draft');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleGenerate = async () => {
     if (!ecoCode) return;
@@ -88,15 +105,38 @@ export const StudioScreen: React.FC<Props> = ({ ecoCode, draft, onDraftReady, on
         </div>
       </div>
 
-      {!ecoCode && (
-        <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-8 text-center">
-          <p className="text-sm text-[#374151]">Please analyze an Engineering Change Order first in Change Intake.</p>
-          <button
-            onClick={() => onNavigate('intake')}
-            className="mt-3 px-4 py-2 rounded bg-[#2E477D] text-white text-sm font-medium"
-          >
-            Go to Change Intake
-          </button>
+      {!draft && (
+        <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#111827]">
+                {ecoCode ? `Ready to Draft for ${ecoCode}` : 'Select a Device Change to Draft & Translate'}
+              </h2>
+              <p className="text-xs text-[#4B5563] mt-1">
+                Runs local Qwen RAG to pull verified regulatory clauses and lock numbers/units across all languages.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                disabled={loading}
+                onClick={() =>
+                  handleQuickStart('Update storage temperature for CardioStent Pro from 25°C to 20°C across EU and US markets')
+                }
+                className="px-4 py-2 rounded bg-[#2E477D] text-white text-xs font-medium hover:bg-[#143065] disabled:opacity-60"
+              >
+                {loading ? 'Running Local Qwen RAG...' : 'Draft CardioStent Pro (20°C)'}
+              </button>
+              <button
+                disabled={loading}
+                onClick={() =>
+                  handleQuickStart('Update storage temperature for GlucoSense Test Strips from 30°C to 25°C across EU and US')
+                }
+                className="px-4 py-2 rounded border border-[#2E477D] text-[#2E477D] text-xs font-medium hover:bg-[#F1F3FF] disabled:opacity-60"
+              >
+                Draft GlucoSense Strips (25°C)
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

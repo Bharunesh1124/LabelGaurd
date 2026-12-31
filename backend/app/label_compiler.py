@@ -1,6 +1,8 @@
 import base64
 import hashlib
 import io
+import json
+import re
 import textwrap
 from pathlib import Path
 import numpy as np
@@ -91,8 +93,8 @@ def render_label_png(
     f_mono = _load_font(17, bold=True)
     f_small = _load_font(15, bold=False)
 
-    draw.text((44, 34), f"{product.name} — {product.device_class}", fill="#FFFFFF", font=f_title)
-    draw.text((44, 78), f"{product.manufacturer}  |  Dimensions: {product.dimensions}", fill="#DCE2F7", font=f_sub)
+    draw.text((44, 34), f"{product.name}  ({product.item_type} • {product.device_class})", fill="#FFFFFF", font=f_title)
+    draw.text((44, 78), f"Manufacturer: {product.manufacturer}  |  Size: {product.dimensions}", fill="#DCE2F7", font=f_sub)
     draw.text((W - 220, 48), version_tag, fill="#9FB7F4", font=f_bold)
 
     # Left column: Locked ISO 15223-1 Symbols Grid
@@ -111,6 +113,15 @@ def render_label_png(
     draw.rectangle([44, sym_y + 116, 134, sym_y + 160], outline="#141B2B", width=2)
     draw.text((58, sym_y + 126), "EXP", fill="#141B2B", font=f_bold)
     draw.text((150, sym_y + 126), product.expiry_date, fill="#141B2B", font=f_bold)
+
+    # Center-Left: Structured Product Details Card
+    markets_str = " • ".join(json.loads(product.markets_json))
+    draw.rectangle([380, sym_y, 790, sym_y + 160], outline="#E5E7EB", width=2, fill="#F9FAFB")
+    draw.text((398, sym_y + 12), "PRODUCT SPECIFICATION", fill="#2E477D", font=f_small)
+    draw.text((398, sym_y + 38), f"Product: {product.name}", fill="#111827", font=f_body)
+    draw.text((398, sym_y + 66), f"Type: {product.item_type} ({product.device_class})", fill="#111827", font=f_body)
+    draw.text((398, sym_y + 94), f"Size: {product.dimensions}", fill="#111827", font=f_body)
+    draw.text((398, sym_y + 122), f"Markets: {markets_str}", fill="#111827", font=f_body)
 
     # 4. STERILE | EO box
     draw.rectangle([44, sym_y + 178, 280, sym_y + 224], outline="#141B2B", width=2)
@@ -136,11 +147,12 @@ def render_label_png(
     draw.text((477, badge_y + 13), "2", fill="#141B2B", font=f_bold)
     draw.line([466, badge_y + 44, 502, badge_y + 8], fill="#BA1A1A", width=3)
 
-    # Warning Text Panel (Center/Bottom-Left)
+    # Warning Text Panel (Clean print text without internal [clause] brackets)
+    clean_warning = re.sub(r"\s*\[[^\]]+\]", "", warning_text).strip()
     warn_box_y = badge_y + 74
     draw.rectangle([44, warn_box_y, 790, H - 44], outline="#E5E7EB", width=2, fill="#F9FAFB")
-    draw.text((62, warn_box_y + 14), "REGULATORY WARNINGS & STORAGE INSTRUCTIONS", fill="#2E477D", font=f_small)
-    wrapped = textwrap.wrap(warning_text, width=62)
+    draw.text((62, warn_box_y + 14), "WARNINGS, STORAGE & HANDLING INSTRUCTIONS", fill="#2E477D", font=f_small)
+    wrapped = textwrap.wrap(clean_warning, width=64)
     ty = warn_box_y + 44
     for line in wrapped[:6]:
         draw.text((62, ty), line, fill="#111827", font=f_body)
@@ -154,12 +166,16 @@ def render_label_png(
     dm_img = generate_datamatrix_image(udi_info["raw_payload"], target_size=240)
     img.paste(dm_img, (udi_x + 48, 196))
 
-    draw.text((udi_x + 22, 464), "HRI:", fill="#6B7280", font=f_small)
-    hri_lines = textwrap.wrap(udi_info["human_readable"], width=26)
-    hy = 490
+    draw.text((udi_x + 22, 464), "HUMAN READABLE UDI:", fill="#6B7280", font=f_small)
+    hri_lines = [
+        f"(01) {udi_info['gtin']}",
+        f"(17) {udi_info['expiry_yymmdd']}",
+        f"(10) {udi_info['lot']}",
+    ]
+    hy = 492
     for hl in hri_lines:
         draw.text((udi_x + 22, hy), hl, fill="#111827", font=f_mono)
-        hy += 24
+        hy += 26
 
     draw.text((udi_x + 22, H - 84), "ISO 15415 GRADE A TARGET", fill="#2E477D", font=f_small)
 

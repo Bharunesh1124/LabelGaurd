@@ -55,11 +55,6 @@ export const OverviewScreen: React.FC<Props> = ({ onNavigate }) => {
               Precision Labeling for Global Compliance
             </h1>
 
-            <p className="text-base lg:text-lg text-[#4B5563] leading-relaxed max-w-xl">
-              End-to-end medical device labeling automation combining local Qwen RAG drafting,
-              parametric SVG/PDF compilation, and 4-stage computer vision self-validation with 21 CFR Part 11 traceability.
-            </p>
-
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
                 onClick={() => onNavigate('intake')}

@@ -10,6 +10,7 @@ interface Props {
 const emptyProduct: Product = {
   sku: '',
   name: '',
+  item_type: 'Syringe / Injection Pen',
   device_class: 'Class IIb',
   gtin: '08901234560093',
   lot_number: 'LOT2026D01',
@@ -137,7 +138,22 @@ export const WarehouseScreen: React.FC<Props> = ({ onNavigate }) => {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-[#374151]">Device Class</label>
+              <label className="text-xs font-medium text-[#374151]">Item Type</label>
+              <select
+                value={editing.item_type}
+                onChange={(e) => setEditing({ ...editing, item_type: e.target.value })}
+                className="mt-1 w-full rounded border border-[#E5E7EB] bg-white px-3 py-2 text-xs"
+              >
+                <option>Surgical Implant</option>
+                <option>Surgical Catheter</option>
+                <option>Syringe / Injection Pen</option>
+                <option>Glucose / Diagnostic</option>
+                <option>Vaccine Vial (Cold-Chain)</option>
+                <option>Oral Tablets / Blister</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-[#374151]">Risk Class</label>
               <select
                 value={editing.device_class}
                 onChange={(e) => setEditing({ ...editing, device_class: e.target.value })}
@@ -273,22 +289,30 @@ export const WarehouseScreen: React.FC<Props> = ({ onNavigate }) => {
             <thead>
               <tr className="bg-[#F9FAFB] border-b border-[#E5E7EB] micro-tag text-[#6B7280]">
                 <th className="py-3 px-4">SKU / Name</th>
-                <th className="py-3 px-4">Class</th>
+                <th className="py-3 px-4">Item Type & Risk</th>
                 <th className="py-3 px-4">GS1 GTIN / LOT / EXP</th>
                 <th className="py-3 px-4">Temp & Spec</th>
-                <th className="py-3 px-4">Markets / Langs</th>
+                <th className="py-3 px-4">Markets (Rules)</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E7EB] text-xs">
-              {products.map((p) => (
+              {products.map((p) => {
+                const marketRuleHint: Record<string, string> = {
+                  EU: 'EU (EU MDR)',
+                  US: 'US (FDA 21 CFR)',
+                  JP: 'JP (PMDA)',
+                  CN: 'CN (NMPA)',
+                };
+                return (
                 <tr key={p.sku} className="hover:bg-[#FAFAFA]">
                   <td className="py-3.5 px-4">
                     <div className="font-semibold text-[#111827]">{p.name}</div>
                     <div className="font-mono-code text-[11px] text-[#2E477D]">{p.sku}</div>
                   </td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2 py-0.5 rounded-full bg-[#F1F3FF] border border-[#DCE2F7] text-[11px] font-semibold text-[#143065]">
+                  <td className="py-3.5 px-4 space-y-1">
+                    <div className="font-medium text-[#111827]">{p.item_type}</div>
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#F1F3FF] border border-[#DCE2F7] text-[10px] font-semibold text-[#143065]">
                       {p.device_class}
                     </span>
                   </td>
@@ -308,11 +332,11 @@ export const WarehouseScreen: React.FC<Props> = ({ onNavigate }) => {
                     <div className="flex flex-wrap gap-1">
                       {p.markets.map((m) => (
                         <span key={m} className="px-1.5 py-0.5 rounded bg-[#F3F4F6] border border-[#E5E7EB] text-[10px] font-semibold">
-                          {m}
+                          {marketRuleHint[m] || m}
                         </span>
                       ))}
                     </div>
-                    <div className="text-[11px] text-[#6B7280]">{p.languages.join(', ')}</div>
+                    <div className="text-[11px] text-[#6B7280]">Langs: {p.languages.join(', ')}</div>
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <div className="inline-flex items-center gap-2">
@@ -337,7 +361,8 @@ export const WarehouseScreen: React.FC<Props> = ({ onNavigate }) => {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

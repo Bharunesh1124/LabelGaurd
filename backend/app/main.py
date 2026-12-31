@@ -72,6 +72,7 @@ class ESignRequest(BaseModel):
 class ProductUpsertRequest(BaseModel):
     sku: str
     name: str
+    item_type: str = "Surgical / Medical Device"
     device_class: str = "Class IIb"
     gtin: str
     lot_number: str
@@ -136,6 +137,7 @@ def list_products(db: Session = Depends(get_db)):
         {
             "sku": p.sku,
             "name": p.name,
+            "item_type": p.item_type,
             "device_class": p.device_class,
             "gtin": p.gtin,
             "lot_number": p.lot_number,
@@ -162,6 +164,7 @@ def create_product(
     p = Product(
         sku=req.sku,
         name=req.name,
+        item_type=req.item_type,
         device_class=req.device_class,
         gtin=req.gtin,
         lot_number=req.lot_number,
@@ -200,6 +203,7 @@ def update_product(
     if not p:
         raise HTTPException(status_code=404, detail="Product not found")
     p.name = req.name
+    p.item_type = req.item_type
     p.device_class = req.device_class
     p.gtin = req.gtin
     p.lot_number = req.lot_number

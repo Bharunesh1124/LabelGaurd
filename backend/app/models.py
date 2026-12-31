@@ -28,6 +28,7 @@ class Product(Base):
     id = Column(Integer, primary_key=True, index=True)
     sku = Column(String(40), unique=True, index=True, nullable=False)
     name = Column(String(160), nullable=False)
+    item_type = Column(String(80), nullable=False, default="Medical Device")
     device_class = Column(String(20), nullable=False)  # Class I, II, III
     gtin = Column(String(20), nullable=False)  # 14-digit GS1 GTIN
     lot_number = Column(String(40), nullable=False)

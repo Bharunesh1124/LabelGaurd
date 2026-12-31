@@ -132,15 +132,23 @@ export const IntakeGraphScreen: React.FC<Props> = ({
             </div>
 
             <div className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
-              {feeds.slice(0, 4).map((f) => (
+              {feeds.slice(0, 4).map((f) => {
+                const plainMeaning: Record<string, string> = {
+                  'EU MDR 2017/745': 'EU Box & Temp Rules',
+                  'ISO 15223-1:2021': 'Official Box Icons',
+                  'FDA': 'US Barcode / UDI Rules',
+                  'ISO 20417:2021': 'Translation Safety',
+                  'PMDA': 'Japan Device Rules',
+                };
+                return (
                 <div
                   key={f.clause_code}
                   className="p-3 rounded border border-[#E5E7EB] bg-[#FAFAFA] flex items-start justify-between gap-3"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2 py-0.5 rounded-full bg-[#F1F3FF] border border-[#DCE2F7] text-[10px] font-semibold text-[#143065]">
-                        {f.authority}
+                        {f.authority} • {plainMeaning[f.authority] || f.market}
                       </span>
                       <span className="text-xs font-semibold text-[#111827]">{f.clause_code}</span>
                     </div>
@@ -157,7 +165,8 @@ export const IntakeGraphScreen: React.FC<Props> = ({
                     Simulate
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

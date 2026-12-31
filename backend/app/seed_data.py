@@ -54,6 +54,7 @@ def seed_database(db: Session):
             Product(
                 sku="SKU-CS-402",
                 name="CardioStent Pro",
+                item_type="Surgical Implant",
                 device_class="Class III",
                 gtin="08901234560017",
                 lot_number="LOT2026A04",
@@ -70,6 +71,7 @@ def seed_database(db: Session):
             Product(
                 sku="SKU-VC-108",
                 name="VascuCath Mini",
+                item_type="Surgical Catheter",
                 device_class="Class IIb",
                 gtin="08901234560024",
                 lot_number="LOT2026B11",
@@ -86,6 +88,7 @@ def seed_database(db: Session):
             Product(
                 sku="SKU-IF-210",
                 name="InsuFlow Precision Pen",
+                item_type="Syringe / Injection Pen",
                 device_class="Class IIa",
                 gtin="08901234560031",
                 lot_number="LOT2026C07",
@@ -98,6 +101,23 @@ def seed_database(db: Session):
                 markets_json=json.dumps(["EU", "US", "JP", "CN"]),
                 languages_json=json.dumps(["EN", "DE", "FR", "JA", "ZH"]),
                 baseline_warning="Store between 2°C and 8°C. Do not freeze. Single patient use only.",
+            ),
+            Product(
+                sku="SKU-GL-512",
+                name="GlucoSense Test Strips",
+                item_type="Glucose / Diagnostic",
+                device_class="Class IIa",
+                gtin="08901234560048",
+                lot_number="LOT2026G12",
+                expiry_date="2028-11-30",
+                storage_temp="2°C–30°C",
+                dimensions="50 Strips / Vial",
+                sterilization="NON-STERILE",
+                ce_notified_body="CE 0123",
+                manufacturer="ApexMed Diagnostics",
+                markets_json=json.dumps(["EU", "US"]),
+                languages_json=json.dumps(["EN", "DE", "FR"]),
+                baseline_warning="In-vitro diagnostic use only. Store between 2°C and 30°C in a dry place. Keep vial tightly closed.",
             ),
         ]
         db.add_all(products)

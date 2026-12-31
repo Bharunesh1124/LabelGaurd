@@ -10,6 +10,7 @@ export interface UserInfo {
 export interface Product {
   sku: string;
   name: string;
+  item_type: string;
   device_class: string;
   gtin: string;
   lot_number: string;

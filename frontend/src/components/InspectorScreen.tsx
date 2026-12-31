@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Download, Eye, QrCode, ScanLine, ShieldAlert } from 'lucide-react';
-import { CompileResponse, DraftResponse, ScreenId } from '../types';
+import { CompileResponse, DraftResponse, Product, ScreenId } from '../types';
 import { api } from '../api';
 
 interface Props {
@@ -12,8 +12,17 @@ interface Props {
 
 export const InspectorScreen: React.FC<Props> = ({ draft, compiled, onCompiled, onNavigate }) => {
   const [viewMode, setViewMode] = useState<'compiled' | 'redline' | 'symbols'>('compiled');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedSku, setSelectedSku] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.products().then((list) => {
+      setProducts(list);
+      if (list.length > 0) setSelectedSku(list[0].sku);
+    }).catch(() => {});
+  }, []);
 
   const handleCompile = async () => {
     if (!draft) return;
@@ -29,7 +38,10 @@ export const InspectorScreen: React.FC<Props> = ({ draft, compiled, onCompiled, 
     }
   };
 
-  const handleQuickInspect = async (promptText: string) => {
+  const handleQuickInspectSku = async (sku: string) => {
+    const p = products.find((item) => item.sku === sku);
+    if (!p) return;
+    const promptText = `Update storage temperature for ${p.name} (${p.sku}) to ${p.storage_temp} across ${p.markets.join(' and ')} markets`;
     setLoading(true);
     setError(null);
     try {
@@ -97,24 +109,24 @@ export const InspectorScreen: React.FC<Props> = ({ draft, compiled, onCompiled, 
               Compiles the SVG/PNG/Print PDF + GS1 DataMatrix UDI, then runs SSIM redline diff, ISO symbol detection, PLM text check, and ISO 15415 barcode grading.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedSku}
+              onChange={(e) => setSelectedSku(e.target.value)}
+              className="rounded border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111827]"
+            >
+              {products.map((p) => (
+                <option key={p.sku} value={p.sku}>
+                  {p.name} ({p.sku}) — {p.item_type}
+                </option>
+              ))}
+            </select>
             <button
-              disabled={loading}
-              onClick={() =>
-                handleQuickInspect('Update storage temperature for CardioStent Pro from 25°C to 20°C across EU and US markets')
-              }
+              disabled={loading || !selectedSku}
+              onClick={() => handleQuickInspectSku(selectedSku)}
               className="px-4 py-2 rounded bg-[#2E477D] text-white text-xs font-medium hover:bg-[#143065] disabled:opacity-60"
             >
-              {loading ? 'Compiling & Running 4-Stage CV...' : 'Compile & Inspect CardioStent Pro'}
-            </button>
-            <button
-              disabled={loading}
-              onClick={() =>
-                handleQuickInspect('Update storage temperature for InsuFlow Precision Pen from 8°C to 6°C across EU and US')
-              }
-              className="px-4 py-2 rounded border border-[#2E477D] text-[#2E477D] text-xs font-medium hover:bg-[#F1F3FF] disabled:opacity-60"
-            >
-              Inspect InsuFlow Pen
+              {loading ? 'Compiling & Running 4-Stage CV...' : 'Compile & Inspect Selected Label'}
             </button>
           </div>
         </div>

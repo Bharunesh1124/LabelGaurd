@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, BookOpen, CheckCircle2, Lock, Sparkles } from 'lucide-react';
-import { DraftResponse, ScreenId } from '../types';
+import { DraftResponse, Product, ScreenId } from '../types';
 import { api } from '../api';
 
 interface Props {
@@ -13,17 +13,29 @@ interface Props {
 
 export const StudioScreen: React.FC<Props> = ({ ecoCode, draft, onDraftReady, onEcoSelected, onNavigate }) => {
   const [editedText, setEditedText] = useState(draft?.draft_text || '');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedSku, setSelectedSku] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    api.products().then((list) => {
+      setProducts(list);
+      if (list.length > 0) setSelectedSku(list[0].sku);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (draft?.draft_text) {
       setEditedText(draft.draft_text);
     }
   }, [draft]);
 
-  const handleQuickStart = async (promptText: string) => {
+  const handleQuickStartForProduct = async (sku: string) => {
+    const p = products.find((item) => item.sku === sku);
+    if (!p) return;
+    const promptText = `Update storage temperature for ${p.name} (${p.sku}) to ${p.storage_temp} across ${p.markets.join(' and ')} markets`;
     setLoading(true);
     setError(null);
     try {
@@ -116,24 +128,24 @@ export const StudioScreen: React.FC<Props> = ({ ecoCode, draft, onDraftReady, on
                 Runs local Qwen RAG to pull verified regulatory clauses and lock numbers/units across all languages.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={selectedSku}
+                onChange={(e) => setSelectedSku(e.target.value)}
+                className="rounded border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111827]"
+              >
+                {products.map((p) => (
+                  <option key={p.sku} value={p.sku}>
+                    {p.name} ({p.sku}) — {p.item_type}
+                  </option>
+                ))}
+              </select>
               <button
-                disabled={loading}
-                onClick={() =>
-                  handleQuickStart('Update storage temperature for CardioStent Pro from 25°C to 20°C across EU and US markets')
-                }
+                disabled={loading || !selectedSku}
+                onClick={() => handleQuickStartForProduct(selectedSku)}
                 className="px-4 py-2 rounded bg-[#2E477D] text-white text-xs font-medium hover:bg-[#143065] disabled:opacity-60"
               >
-                {loading ? 'Running Local Qwen RAG...' : 'Draft CardioStent Pro (20°C)'}
-              </button>
-              <button
-                disabled={loading}
-                onClick={() =>
-                  handleQuickStart('Update storage temperature for GlucoSense Test Strips from 30°C to 25°C across EU and US')
-                }
-                className="px-4 py-2 rounded border border-[#2E477D] text-[#2E477D] text-xs font-medium hover:bg-[#F1F3FF] disabled:opacity-60"
-              >
-                Draft GlucoSense Strips (25°C)
+                {loading ? 'Running Local Qwen RAG...' : 'Generate Clause-Cited Draft'}
               </button>
             </div>
           </div>

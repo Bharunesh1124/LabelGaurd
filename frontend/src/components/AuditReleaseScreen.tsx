@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Download, Lock, ShieldCheck } from 'lucide-react';
-import { AuditEntry, CompileResponse, ScreenId, UserInfo } from '../types';
+import { AuditEntry, CompileResponse, Product, ScreenId, UserInfo } from '../types';
 import { api } from '../api';
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
 export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled, onSwitchToQa }) => {
   const [pin, setPin] = useState('2026');
   const [meaning, setMeaning] = useState('Approved for Regulatory Compliance & Manufacturing Release');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedSku, setSelectedSku] = useState<string>('');
   const [signing, setSigning] = useState(false);
   const [releasedInfo, setReleasedInfo] = useState<{ signed_by: string; signed_at: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +40,10 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
 
   useEffect(() => {
     loadAudit();
+    api.products().then((list) => {
+      setProducts(list);
+      if (list.length > 0) setSelectedSku(list[0].sku);
+    }).catch(() => {});
   }, [releasedInfo]);
 
   const handleESign = async () => {
@@ -126,15 +132,28 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
 
           {!compiled ? (
             <div className="p-4 rounded bg-[#F9FAFB] border border-[#E5E7EB] text-xs text-[#4B5563] space-y-3">
-              <p>No compiled label selected yet. Prepare a validated label right here to test 21 CFR Part 11 E-Signature &amp; Dossier Export:</p>
+              <p>Select any Warehouse device to compile, run 4-Stage CV, and prepare for 21 CFR Part 11 E-Signature:</p>
+              <select
+                value={selectedSku}
+                onChange={(e) => setSelectedSku(e.target.value)}
+                className="w-full rounded border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111827]"
+              >
+                {products.map((p) => (
+                  <option key={p.sku} value={p.sku}>
+                    {p.name} ({p.sku}) — {p.item_type}
+                  </option>
+                ))}
+              </select>
               <button
-                disabled={signing}
+                disabled={signing || !selectedSku}
                 onClick={async () => {
+                  const p = products.find((item) => item.sku === selectedSku);
+                  if (!p) return;
                   setSigning(true);
                   setError(null);
                   try {
                     const eco = await api.intakeEco(
-                      'Update storage temperature for CardioStent Pro from 25°C to 20°C across EU and US markets',
+                      `Update storage temperature for ${p.name} (${p.sku}) to ${p.storage_temp} across ${p.markets.join(' and ')} markets`,
                       'ECO_PROMPT'
                     );
                     const d = await api.generateDraft(eco.eco_code);
@@ -147,9 +166,9 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
                     setSigning(false);
                   }
                 }}
-                className="px-3.5 py-2 rounded bg-[#2E477D] text-white font-medium hover:bg-[#143065] disabled:opacity-60"
+                className="w-full px-3.5 py-2 rounded bg-[#2E477D] text-white font-medium hover:bg-[#143065] disabled:opacity-60"
               >
-                {signing ? 'Preparing & Running CV...' : 'Prepare CardioStent Pro for E-Sign'}
+                {signing ? 'Preparing & Running CV...' : 'Prepare Selected Product for E-Sign'}
               </button>
             </div>
           ) : (

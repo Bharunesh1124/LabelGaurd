@@ -287,6 +287,7 @@ def create_eco_intake(
         entity_type="ChangeOrder",
         entity_id=eco_code,
         details={
+            "product_name": impact["product_name"],
             "sku": eco.product_sku,
             "field": eco.field_changed,
             "old_value": eco.old_value,
@@ -379,6 +380,8 @@ def generate_ai_draft(
         entity_type="LabelDraft",
         entity_id=f"{eco.eco_code}:{draft.version}",
         details={
+            "product_name": product.name,
+            "sku": product.sku,
             "engine": result["engine"],
             "clauses": [c["clause_code"] for c in result["clauses"]],
             "languages": [t["language"] for t in result["translations"]],
@@ -389,6 +392,8 @@ def generate_ai_draft(
     return {
         "draft_id": draft.id,
         "eco_code": eco.eco_code,
+        "product_name": product.name,
+        "product_sku": product.sku,
         "version": draft.version,
         "engine": result["engine"],
         "draft_text": draft.draft_text,
@@ -479,6 +484,8 @@ def compile_and_validate(
         entity_type="LabelDraft",
         entity_id=f"{eco.eco_code}:{draft.version}",
         details={
+            "product_name": product.name,
+            "sku": product.sku,
             "artifact_sha256": draft.artifact_sha256,
             "udi": draft.udi_string,
             "ssim": cv_report["stage_1_visual"]["ssim_score"],
@@ -491,6 +498,8 @@ def compile_and_validate(
     return {
         "draft_id": draft.id,
         "eco_code": eco.eco_code,
+        "product_name": product.name,
+        "product_sku": product.sku,
         "version": draft.version,
         "udi_string": draft.udi_string,
         "artifact_sha256": draft.artifact_sha256,
@@ -547,6 +556,8 @@ def esign_and_release(
         entity_type="LabelDraft",
         entity_id=f"{draft.change_order.eco_code}:{draft.version}",
         details={
+            "product_name": product.name if (product := db.query(Product).filter(Product.sku == draft.change_order.product_sku).first()) else draft.change_order.product_sku,
+            "sku": draft.change_order.product_sku,
             "signing_meaning": req.signing_meaning,
             "artifact_sha256": draft.artifact_sha256,
             "signed_at": draft.signed_at.isoformat(),

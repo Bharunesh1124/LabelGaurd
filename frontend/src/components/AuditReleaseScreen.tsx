@@ -72,6 +72,11 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
             21 CFR Part 11 E-Sign & Audit Dossier
           </h1>
           <div className="flex flex-wrap items-center gap-3 mt-2">
+            {compiled?.product_name && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F1F3FF] border border-[#DCE2F7] text-xs font-semibold text-[#143065]">
+                Product: {compiled.product_name} ({compiled.product_sku})
+              </span>
+            )}
             <span className="text-xs font-medium text-[#4B5563]">
               Version: <strong className="text-[#111827]">{compiled?.version || 'v2.4-RC1'}</strong>
             </span>
@@ -84,11 +89,13 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
 
         {compiled && (
           <a
-            href={`/api/drafts/${compiled.draft_id}/dossier`}
+            href={compiled.pdf_url}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded border border-[#E5E7EB] bg-white text-sm font-medium text-[#111827] hover:border-[#2E477D]"
           >
             <Download className="w-4 h-4 text-[#2E477D]" />
-            <span>Export Label Dossier (ZIP)</span>
+            <span>Download Print-Ready PDF</span>
           </a>
         )}
       </div>
@@ -102,11 +109,19 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
           </div>
 
           <div className="divide-y divide-[#E5E7EB] max-h-[500px] overflow-y-auto">
-            {auditData?.entries.map((entry) => (
+            {auditData?.entries.map((entry) => {
+              const prodName = entry.details?.product_name as string | undefined;
+              const prodSku = entry.details?.sku as string | undefined;
+              return (
               <div key={entry.id} className="px-6 py-3.5 flex items-start justify-between gap-4 hover:bg-[#FAFAFA]">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-[#111827]">{entry.action}</span>
+                    {prodName && (
+                      <span className="px-2 py-0.5 rounded bg-[#143065] text-[10px] font-semibold text-white">
+                        {prodName}{prodSku ? ` (${prodSku})` : ''}
+                      </span>
+                    )}
                     <span className="px-2 py-0.5 rounded bg-[#F1F3FF] text-[10px] font-semibold text-[#143065]">
                       {entry.entity_id}
                     </span>
@@ -122,7 +137,8 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
                   VERIFIED
                 </span>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -173,6 +189,16 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
             </div>
           ) : (
             <>
+              <div className="p-3.5 rounded bg-[#F1F3FF] border border-[#DCE2F7] space-y-1">
+                <div className="micro-tag text-[#2E477D]">LABEL BEING SIGNED</div>
+                <div className="text-sm font-semibold text-[#143065]">
+                  {compiled.product_name || 'Medical Device Label'} {compiled.product_sku ? `(${compiled.product_sku})` : ''}
+                </div>
+                <div className="text-xs text-[#374151]">
+                  {compiled.eco_code} • Version {compiled.version}
+                </div>
+              </div>
+
               <div className="p-3.5 rounded bg-[#F9FAFB] border border-[#E5E7EB] space-y-1">
                 <div className="micro-tag text-[#6B7280]">ACTIVE REVIEWER IDENTITY</div>
                 <div className="text-sm font-semibold text-[#111827]">
@@ -207,7 +233,7 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#374151] flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#2E477D]" /> Password / PIN Re-Authentication (QA PIN: 2026)
+                  <Lock className="w-3.5 h-3.5 text-[#2E477D]" /> QA Signer Confirmation PIN
                 </label>
                 <input
                   type="password"
@@ -215,6 +241,9 @@ export const AuditReleaseScreen: React.FC<Props> = ({ user, compiled, onCompiled
                   onChange={(e) => setPin(e.target.value)}
                   className="w-full rounded border border-[#E5E7EB] px-3 py-2 text-sm font-mono-code"
                 />
+                <p className="text-[11px] text-[#6B7280]">
+                  FDA 21 CFR Part 11 requires the QA Lead to re-enter their PIN (default: 2026) to authorize factory printing.
+                </p>
               </div>
 
               <div className="p-3 rounded bg-[#F3F4F6] border border-[#E5E7EB] space-y-1">

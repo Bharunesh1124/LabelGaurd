@@ -121,6 +121,8 @@ export interface CVReport {
 export interface CompileResponse {
   draft_id: number;
   eco_code: string;
+  product_name?: string;
+  product_sku?: string;
   version: string;
   udi_string: string;
   artifact_sha256: string;
